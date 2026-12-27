@@ -33,24 +33,36 @@ async function request(path, { method = 'GET', body, token } = {}) {
 const TOKEN_STORAGE_KEY = 'dolan_student_token';
 const CREDENTIALS_STORAGE_KEY = 'dolan_student_credentials';
 
+export const CLASS_CODE_OPTIONS = [
+  { code: 'KLS-7Q2', label: 'XI IPA 2 (KLS-7Q2)' },
+  { code: 'KLS-4M8', label: 'X IPA 1 (KLS-4M8)' },
+  { code: 'KLS-9Z3', label: 'XII IPA 1 (KLS-9Z3)' },
+];
+
+export function getStoredStudentToken() {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
 export function getSavedStudentCredentials() {
   try {
     const raw = localStorage.getItem(CREDENTIALS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed?.code && parsed?.nis) {
-        return {
-          code: String(parsed.code).trim(),
-          nis: String(parsed.nis).trim(),
-        };
-      }
+      return {
+        code: String(parsed?.code || '').trim(),
+        nis: String(parsed?.nis || '').trim(),
+      };
     }
   } catch {
     // Abaikan storage yang tidak valid.
   }
   return {
-    code: import.meta.env.VITE_STUDENT_CLASS_CODE || 'KLS-7Q2',
-    nis: import.meta.env.VITE_STUDENT_NIS || '20261040',
+    code: '',
+    nis: '',
   };
 }
 
@@ -63,28 +75,45 @@ export async function loginStudent({
   nis,
   forceRefresh = false,
 } = {}) {
-  const defaults = getSavedStudentCredentials();
-  const targetCode = (code || defaults.code).trim();
-  const targetNis = (nis || defaults.nis).trim();
+  const targetCode = String(code || '').trim().toUpperCase();
+  const targetNis = String(nis || '').trim();
 
-  const saved = forceRefresh ? null : localStorage.getItem(TOKEN_STORAGE_KEY);
+  const saved = forceRefresh ? null : getStoredStudentToken();
   if (forceRefresh) {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
   }
-  if (saved) {
+  if (saved && !targetCode && !targetNis) {
     try {
-      await getStudentHome(saved);
-      return { token: saved };
+      const home = await getStudentHome(saved);
+      return { token: saved, siswa: home?.siswa || null };
     } catch (error) {
       if (error.status !== 401) throw error;
       localStorage.removeItem(TOKEN_STORAGE_KEY);
     }
   }
 
-  const data = await request('/mobile/masuk', {
-    method: 'POST',
-    body: { kodeKelas: targetCode, nis: targetNis },
-  });
+  if (!targetCode || !targetNis) {
+    throw new ApiError('Kode kelas dan NIS wajib diisi.', 401);
+  }
+
+  let data;
+  try {
+    data = await request('/mobile/masuk', {
+      method: 'POST',
+      body: { kodeKelas: targetCode, nis: targetNis },
+    });
+  } catch (error) {
+    if (error.status === 401 || error.status === 404) {
+      throw new ApiError(
+        error.message && !error.message.startsWith('Permintaan gagal')
+          ? error.message
+          : 'Kode kelas atau NIS tidak cocok. Pastikan NIS sudah terdaftar di kelas tersebut.',
+        error.status
+      );
+    }
+    throw error;
+  }
+
   localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
   localStorage.setItem(
     CREDENTIALS_STORAGE_KEY,

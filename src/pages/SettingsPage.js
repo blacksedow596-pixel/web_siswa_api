@@ -14,6 +14,7 @@ export function createSettingsPage({
   onSaveName,
   onResetName,
   onSwitchAccount,
+  onLogout,
   onUpdatePreferences,
   onSyncApi,
   onResetPreferences,
@@ -178,8 +179,11 @@ export function createSettingsPage({
         <p class="settings-hint">Endpoint API aktif: <code>${escapeHtml(apiUrl)}</code></p>
         <p class="settings-status" data-status="other" role="status" aria-live="polite" hidden></p>
         <div class="settings-form-actions">
-          <button type="button" class="settings-btn settings-btn--danger" data-action="reset-prefs">
+          <button type="button" class="settings-btn settings-btn--ghost" data-action="reset-prefs">
             Reset Pengaturan Lokal
+          </button>
+          <button type="button" class="settings-btn settings-btn--danger" data-action="logout">
+            Keluar (Log Out)
           </button>
         </div>
       </section>
@@ -270,6 +274,8 @@ export function createSettingsPage({
     } else if (action === 'reset-prefs') {
       onResetPreferences?.();
       setStatus('other', 'Pengaturan lokal dikembalikan ke default.');
+    } else if (action === 'logout') {
+      onLogout?.();
     }
   });
 

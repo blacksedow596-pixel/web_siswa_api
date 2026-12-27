@@ -17,17 +17,19 @@ import { createExerciseSummaryPage } from './pages/ExerciseSummaryPage.js';
 import { createRankingsPage } from './pages/RankingsPage.js';
 import { createProfilePage } from './pages/ProfilePage.js';
 import { createSettingsPage } from './pages/SettingsPage.js';
+import { createLoginPage } from './pages/LoginPage.js';
 import { EXERCISES, LEADERBOARD_PEERS } from './data/exercises.js';
 import {
   ApiError,
   loginStudent,
   switchStudentAccount,
+  clearStudentSession,
+  getStoredStudentToken,
   getSavedStudentCredentials,
   joinArenaSession,
   listExercises,
   startExercise,
   submitExerciseAnswer,
-  submitArenaSessionAnswer,
   getArenaSessionProgress,
   getStudentRanking,
   getStudentHome,
@@ -282,6 +284,27 @@ function initApp() {
     await syncAllStudentData();
     return switched.siswa;
   };
+  const handleLogout = () => {
+    clearStudentSession();
+    stopArenaProgressPolling();
+    arenaSession = null;
+    quizSession = null;
+    state.studentToken = null;
+    state.apiStudent = null;
+    state.activeSessions = [];
+    state.apiExercises = [];
+    state.result = null;
+    state.arenaResult = null;
+    state.arenaSessionId = null;
+    state.arenaProgress = null;
+    state.exerciseProgress = {};
+    state.exerciseId = null;
+    state.activeExerciseId = null;
+    state.currentQuestionNumber = 1;
+    state.route = 'beranda';
+    showLoginScreen();
+  };
+
   const stopArenaProgressPolling = () => {
     arenaProgressGeneration += 1;
     if (arenaProgressTimer !== null) window.clearInterval(arenaProgressTimer);
@@ -315,7 +338,14 @@ function initApp() {
         }
         if (progres.status === 'selesai') stopArenaProgressPolling();
       } catch (error) {
-        if (generation === arenaProgressGeneration) console.error(error);
+        if (generation === arenaProgressGeneration) {
+          if (error?.status === 404 || error?.status === 405) {
+            state.arenaProgress = null;
+            stopArenaProgressPolling();
+          } else {
+            console.error(error);
+          }
+        }
       } finally {
         if (generation === arenaProgressGeneration) arenaProgressRequestActive = false;
       }
@@ -474,18 +504,38 @@ function initApp() {
           if (joined.sesi.status !== 'berlangsung') {
             throw new ApiError('Sesi belum dimulai guru. Coba lagi setelah guru memulainya dari smartboard.', 409);
           }
-          if (!joined.soal?.length) {
+          const exercises = await listExercises(login.token);
+          const targetTitle = String(joined.sesi.kuisJudul || '').trim().toLowerCase();
+          const matchedQuiz = (exercises || []).find(
+            (item) => String(item.judul || '').trim().toLowerCase() === targetTitle
+          );
+          if (!matchedQuiz) {
+            throw new ApiError(
+              `Kuis "${joined.sesi.kuisJudul}" belum tersedia untuk kelasmu (pastikan kuis berstatus Siap).`,
+              409
+            );
+          }
+          const started = await startExercise(login.token, matchedQuiz.id);
+          const maxSoal = Number(joined.sesi.jumlahSoal) || (started.soal?.length || 0);
+          const soal = (started.soal || []).slice(0, maxSoal);
+          if (!soal.length) {
             throw new ApiError('Sesi ini belum memiliki soal yang bisa dimainkan.', 409);
           }
-          return { ...joined, token: login.token };
+          return {
+            ...joined,
+            soal,
+            attemptId: started.percobaanId,
+            token: login.token,
+          };
         },
-        onStartQuiz: ({ playerName, sesi, soal, token, progres }) => {
+        onStartQuiz: ({ playerName, sesi, peserta, soal, attemptId, token, progres }) => {
           state.arenaSessionId = sesi.id;
-          state.arenaProgress = progres;
+          state.arenaProgress = progres || null;
           arenaSession = createArenaQuizPage({
             session: sesi,
             playerName,
-            initialProgress: progres,
+            playerTeam: peserta?.tim || state.studentTeam || 'A',
+            initialProgress: progres || null,
             questions: soal.map((item) => ({
               id: item.id,
               prompt: item.teks,
@@ -497,14 +547,13 @@ function initApp() {
             })),
             onSubmitAnswer: ({ question, selectedAnswer, typedAnswer, timeMs, timedOut }) => {
               const answer = { soalId: question.id, waktuMs: Math.round(timeMs) };
-              if (timedOut) {
-                answer.timeout = true;
-              } else if (question.type === 'isian') {
-                answer.isian = typedAnswer;
+              if (question.type === 'isian') {
+                answer.isian = timedOut && !typedAnswer ? '-' : typedAnswer;
               } else {
-                answer.opsiId = question.options[selectedAnswer]?.id;
+                const chosenIdx = selectedAnswer !== null && selectedAnswer >= 0 ? selectedAnswer : 0;
+                answer.opsiId = question.options[chosenIdx]?.id;
               }
-              return submitArenaSessionAnswer(token, sesi.id, answer);
+              return submitExerciseAnswer(token, attemptId, answer);
             },
             onBack: () => {
               if (state.preferences.confirmBeforeExit && !window.confirm('Keluar dari sesi ASALink Arena?')) {
@@ -687,10 +736,10 @@ function initApp() {
       activeBottomNav?.element.remove();
       activeInteractivePage = createGameResultPage({
         ...state.arenaResult,
-        rank: '#—',
+        rank: `#${state.rank}`,
         primaryLabel: 'Kembali ke Arena',
         finishLabel: 'Selesai bermain',
-        nextLabel: 'Tunggu soal berikutnya dari guru',
+        nextLabel: 'Lanjut ke Soal Berikutnya',
         exerciseTitle: state.arenaResult?.exerciseTitle || 'Sesi Arena',
         showLiveTimer: state.preferences.showArenaResultTimer,
         arenaProgress: state.arenaProgress,
@@ -703,8 +752,13 @@ function initApp() {
           navigateTo('arena', state.selectedArenaRoomCode || '');
         },
         onNextQuestion: () => {
+          if (state.arenaProgress?.soalId) return;
           state.arenaResult = null;
-          navigateTo('arena-game');
+          if (arenaSession?.advanceQuestion()) {
+            navigateTo('arena-game');
+          } else {
+            navigateTo('beranda');
+          }
         },
         onFinish: () => {
           stopArenaProgressPolling();
@@ -712,7 +766,7 @@ function initApp() {
           state.arenaProgress = null;
           arenaSession = null;
           state.arenaResult = null;
-
+          syncAllStudentData().catch(() => {});
           navigateTo('beranda');
         },
       });
@@ -773,6 +827,7 @@ function initApp() {
           renderCurrentRoute();
         },
         onSwitchAccount: handleSwitchAccount,
+        onLogout: handleLogout,
       });
       mainContainer.appendChild(activeInteractivePage.element);
 
@@ -800,6 +855,7 @@ function initApp() {
           state.studentName = state.apiStudent?.nama || STUDENT_PROFILE.name;
         },
         onSwitchAccount: handleSwitchAccount,
+        onLogout: handleLogout,
         onUpdatePreferences: (nextPrefs) => {
           state.preferences = { ...state.preferences, ...nextPrefs };
           savePreferences(state.preferences);
@@ -842,6 +898,37 @@ function initApp() {
   shellEl.className = 'mobile-shell';
   root.innerHTML = '';
   root.appendChild(shellEl);
+
+  const showLoginScreen = () => {
+    state.screen = 'login';
+    activeInteractivePage?.destroy?.();
+    activeInteractivePage = null;
+    activeBottomNav = null;
+    activeHome = null;
+    mainContainer = null;
+    shellEl.innerHTML = '';
+
+    const loginContainer = document.createElement('main');
+    loginContainer.className = 'app-content arena-app-content';
+    const loginPage = createLoginPage({
+      initialClassCode: state.credentials.code,
+      onLogin: async ({ code, nis }) => {
+        const loggedIn = await loginStudent({ code, nis, forceRefresh: true });
+        state.studentToken = loggedIn.token;
+        state.credentials = getSavedStudentCredentials();
+        if (loggedIn.siswa) {
+          state.apiStudent = loggedIn.siswa;
+          state.studentName = state.preferences.customName || loggedIn.siswa.nama || state.studentName;
+          state.studentClass = loggedIn.siswa.kelas || state.studentClass;
+          state.studentTeam = loggedIn.siswa.tim || '';
+        }
+        showAppShell();
+      },
+    });
+    activeInteractivePage = loginPage;
+    loginContainer.appendChild(loginPage.element);
+    shellEl.appendChild(loginContainer);
+  };
 
   const showAppShell = () => {
     state.screen = 'app';
@@ -914,10 +1001,22 @@ function initApp() {
   // Tampilkan Splash Screen pertama kali saat aplikasi dibuka
   activeSplash = createSplashScreen({
     durationMs: 2500,
-    onComplete: () => {
+    onComplete: async () => {
       activeSplash?.destroy();
       activeSplash = null;
-      showAppShell();
+      const existingToken = getStoredStudentToken();
+      if (!existingToken) {
+        showLoginScreen();
+        return;
+      }
+      try {
+        const login = await ensureStudentLogin();
+        state.studentToken = login.token;
+        showAppShell();
+      } catch {
+        clearStudentSession();
+        showLoginScreen();
+      }
     },
   });
 

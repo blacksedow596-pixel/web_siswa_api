@@ -191,6 +191,27 @@ export function createGameResultPage({
   const secondaryBtn = page.querySelector('.result-action-secondary');
   const secondaryLabel = page.querySelector('.result-secondary-label');
 
+  const updateNextButtonState = (remaining) => {
+    if (!hasNext || !showLiveTimer || !secondaryBtn || !secondaryLabel) return;
+    if (liveProgress?.status === 'selesai') return;
+
+    // Jika backend mendukung progres sesi, siswa menunggu guru menekan Berikutnya.
+    if (liveProgress && liveProgress.soalId) {
+      secondaryBtn.disabled = true;
+      secondaryLabel.textContent = 'Menunggu guru tekan Berikutnya...';
+      return;
+    }
+
+    // Mode fallback (tanpa endpoint progres): kunci tombol sampai waktu soal habis.
+    if (remaining > 0) {
+      secondaryBtn.disabled = true;
+      secondaryLabel.textContent = 'Menunggu waktu soal habis...';
+    } else {
+      secondaryBtn.disabled = false;
+      secondaryLabel.textContent = nextLabel;
+    }
+  };
+
   const stopLiveTimer = () => {
     if (liveTimerId !== null) {
       window.clearInterval(liveTimerId);
@@ -216,6 +237,7 @@ export function createGameResultPage({
       liveBanner.classList.add('is-waiting');
       liveLabel.textContent = 'Waktu soal habis · Menunggu soal berikutnya';
       liveClock.textContent = '00:00';
+      updateNextButtonState(0);
       return;
     }
 
@@ -233,7 +255,8 @@ export function createGameResultPage({
     liveBanner.classList.toggle('is-low', remaining > 0 && remaining <= 10);
     liveLabel.textContent = remaining > 0
       ? 'Sisa waktu soal saat ini'
-      : 'Waktu soal habis · Menunggu soal berikutnya';
+      : 'Waktu soal habis · Siap lanjut ke soal berikutnya';
+    updateNextButtonState(remaining);
   };
 
   if (showLiveTimer) {

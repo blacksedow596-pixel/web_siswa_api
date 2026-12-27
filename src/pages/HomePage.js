@@ -208,7 +208,9 @@ export function createHomePage({
       ? session.status === 'terjadwal' ? 'Sesi Terjadwal' : 'Sesi Game Berlangsung'
       : 'Belum ada sesi tersedia';
     page.querySelector('.session-title').textContent = session?.nama || 'Sesi belum tersedia';
-    page.querySelector('.session-subject').textContent = session?.kuisJudul || 'Sesi akan tampil setelah guru membuat jadwal.';
+    page.querySelector('.session-subject').textContent = session?.kuisJudul
+      ? `${session.kuisJudul} · ${session.template === 'rebut_sawah' ? 'Rebut Sawah' : 'Speed Clash'}`
+      : 'Sesi akan tampil setelah guru membuat jadwal.';
     page.querySelector('[data-session-room]').textContent = session?.kodeRoom || '—';
     page.querySelector('[data-session-cta]').textContent = active
       ? 'Gabung Sesi'

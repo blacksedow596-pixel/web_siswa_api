@@ -1,17 +1,43 @@
 import { StudentAvatarSvg, getUiIcon } from '../components/Icons.js';
 
 const DEFAULT_QUESTION_SECONDS = 45;
+const SAWAH_VALUES = [
+  10, 20, 10, 30, 10,
+  20, 50, 20, 10, 20,
+  10, 20, 50, 20, 10,
+  20, 10, 20, 50, 20,
+  10, 30, 10, 20, 10,
+];
+const TEAM_COLORS = {
+  A: '#3b82f6',
+  B: '#ef4444',
+  C: '#10b981',
+  D: '#f59e0b',
+};
+
 export function createArenaQuizPage({
   onBack,
   onShowResult,
   onSubmitAnswer,
   playerName = 'Siswa',
+  playerTeam = 'A',
   session,
   questions = [],
   initialProgress = null,
 } = {}) {
   if (!questions.length) throw new Error('Sesi ini belum memiliki soal.');
   const sessionTitle = session?.nama || 'Sesi Arena';
+  const isRebutSawah = session?.template === 'rebut_sawah';
+  const myTeam = ['A', 'B', 'C', 'D'].includes(String(playerTeam).toUpperCase())
+    ? String(playerTeam).toUpperCase()
+    : 'A';
+  const sawahPlots = SAWAH_VALUES.map((nilai, idx) => ({
+    id: idx + 1,
+    baris: Math.floor(idx / 5) + 1,
+    kolom: (idx % 5) + 1,
+    nilai,
+    timPemilik: null,
+  }));
   const page = document.createElement('section');
   page.className = 'quiz-page arena-quiz-page page-enter';
   page.setAttribute('aria-label', 'Arena sesi');
@@ -62,9 +88,15 @@ export function createArenaQuizPage({
         </section>
 
         <div class="quiz-actions">
-          <button type="button" class="quiz-statistics-btn" data-action="statistics">
-            ${chartIcon()}<span>Lihat Statistik</span>
-          </button>
+          ${isRebutSawah ? `
+            <button type="button" class="quiz-statistics-btn sawah-board-btn" data-action="open-sawah">
+              <span>Papan Sawah</span>
+            </button>
+          ` : `
+            <button type="button" class="quiz-statistics-btn" data-action="statistics">
+              ${chartIcon()}<span>Lihat Statistik</span>
+            </button>
+          `}
           <button type="button" class="quiz-submit-btn" data-action="submit">
             <span class="quiz-submit-check" aria-hidden="true">✓</span>
             <span class="quiz-submit-label">Kirim Jawaban</span>
@@ -83,11 +115,34 @@ export function createArenaQuizPage({
         <div class="quiz-modal-metrics"></div>
       </section>
     </div>
+
+    ${isRebutSawah ? `
+      <div class="sawah-modal" hidden>
+        <section class="sawah-modal-card" role="dialog" aria-modal="true" aria-labelledby="sawah-modal-title">
+          <div class="sawah-modal-head">
+            <div>
+              <span class="sawah-modal-kicker">Mode Rebut Sawah · Tim ${myTeam}</span>
+              <h2 id="sawah-modal-title">Papan Sawah 5×5</h2>
+            </div>
+            <button type="button" class="quiz-modal-close" data-action="close-sawah" aria-label="Tutup papan sawah">×</button>
+          </div>
+          <p class="sawah-modal-instruction"></p>
+          <div class="sawah-team-scores"></div>
+          <div class="sawah-grid" role="grid" aria-label="Petak sawah 5 kali 5"></div>
+          <div class="sawah-legend">
+            ${Object.entries(TEAM_COLORS).map(([tim, color]) => `
+              <span><i style="background:${color}"></i>Tim ${tim}${tim === myTeam ? ' (Kamu)' : ''}</span>
+            `).join('')}
+          </div>
+        </section>
+      </div>
+    ` : ''}
   `;
 
   page.querySelector('.arena-session-title').textContent = sessionTitle;
-  page.querySelector('.arena-player-label').textContent =
-    `${playerName} · Room ${session?.kodeRoom || ''}`;
+  page.querySelector('.arena-player-label').textContent = isRebutSawah
+    ? `${playerName} · Tim ${myTeam} · Rebut Sawah · Room ${session?.kodeRoom || ''}`
+    : `${playerName} · Room ${session?.kodeRoom || ''}`;
   const prompt = page.querySelector('.quiz-prompt');
   const answers = page.querySelector('.quiz-answers');
   const feedback = page.querySelector('.quiz-feedback');
@@ -99,9 +154,11 @@ export function createArenaQuizPage({
   const submitLabel = page.querySelector('.quiz-submit-label');
   const submitButton = page.querySelector('.quiz-submit-btn');
   const statisticsModal = page.querySelector('.quiz-modal');
+  const sawahModal = page.querySelector('.sawah-modal');
+  let pendingSawahResult = null;
   let questionIndex = initialProgress?.soalId
     ? questions.findIndex((question) => question.id === initialProgress.soalId)
-    : -1;
+    : 0;
   let liveProgress = initialProgress;
   let selectedAnswer = null;
   let typedAnswer = '';
@@ -174,17 +231,9 @@ export function createArenaQuizPage({
       return;
     }
     if (questionStartedAt <= 0) {
-      questionStartedAt = Number(liveProgress?.mulaiMs) || 0;
+      questionStartedAt = Number(liveProgress?.mulaiMs) || Date.now();
     }
-    if (questionStartedAt <= 0 && !Number.isFinite(Number(liveProgress?.sisaDetik))) {
-      return;
-    }
-    if (questionStartedAt <= 0) {
-      const sisaMs = Math.max(0, Number(liveProgress.sisaDetik) * 1000);
-      timerDeadline = waktuServer() + sisaMs;
-    } else {
-      timerDeadline = questionStartedAt + questionSeconds * 1000;
-    }
+    timerDeadline = questionStartedAt + questionSeconds * 1000;
 
     const tick = () => {
       remainingSeconds = Math.max(0, Math.ceil((timerDeadline - waktuServer()) / 1000));
@@ -261,7 +310,7 @@ export function createArenaQuizPage({
     isAnswered = Boolean(liveProgress?.jawabanDitampilkan || liveProgress?.status === 'selesai');
     isSubmitting = false;
     questionSeconds = Math.max(1, Number(question.durationSeconds) || DEFAULT_QUESTION_SECONDS);
-    questionStartedAt = Number(liveProgress?.mulaiMs) || 0;
+    questionStartedAt = Number(liveProgress?.mulaiMs) || Date.now();
     remainingSeconds = getRemainingSecondsFromProgress();
     feedback.textContent = isAnswered ? 'Waktu soal ini berakhir. Menunggu soal berikutnya dari guru.' : '';
     prompt.textContent = question.prompt;
@@ -352,7 +401,7 @@ export function createArenaQuizPage({
       ? `Waktu habis. Jawaban benar: ${result.kunciTeks || '—'}.`
       : `Belum tepat. Jawaban benar: ${result.kunciTeks || '—'}.`;
     submitLabel.textContent = 'Jawaban Terkirim';
-    onShowResult?.({
+    const resultPayload = {
       isCorrect,
       question,
       questionNumber: questionIndex + 1,
@@ -368,7 +417,67 @@ export function createArenaQuizPage({
       questionSeconds,
       mulaiMs: questionStartedAt,
       serverOffsetMs,
+    };
+
+    if (isRebutSawah && isCorrect && sawahModal) {
+      openSawahBoard({ claimMode: true, resultPayload });
+      return;
+    }
+    onShowResult?.(resultPayload);
+  };
+
+  const renderSawahBoard = (claimMode = false) => {
+    if (!sawahModal) return;
+    const teamTotals = { A: 0, B: 0, C: 0, D: 0 };
+    sawahPlots.forEach((p) => {
+      if (p.timPemilik && teamTotals[p.timPemilik] !== undefined) {
+        teamTotals[p.timPemilik] += p.nilai;
+      }
     });
+
+    const scoresEl = sawahModal.querySelector('.sawah-team-scores');
+    scoresEl.innerHTML = Object.entries(teamTotals).map(([tim, total]) => `
+      <div class="sawah-team-pill ${tim === myTeam ? 'is-mine' : ''}" style="--team-color:${TEAM_COLORS[tim]}">
+        <span>Tim ${tim}</span>
+        <strong>${total}</strong>
+      </div>
+    `).join('');
+
+    const instructionEl = sawahModal.querySelector('.sawah-modal-instruction');
+    instructionEl.textContent = claimMode
+      ? `Jawabanmu benar! Pilih 1 petak sawah untuk direbut oleh Tim ${myTeam}.`
+      : `Papan Rebut Sawah · Kamu berada di Tim ${myTeam}.`;
+
+    const closeBtn = sawahModal.querySelector('[data-action="close-sawah"]');
+    if (closeBtn) closeBtn.hidden = claimMode;
+
+    const gridEl = sawahModal.querySelector('.sawah-grid');
+    gridEl.innerHTML = sawahPlots.map((p) => {
+      const owned = Boolean(p.timPemilik);
+      const isMine = p.timPemilik === myTeam;
+      const canClaim = claimMode && !isMine;
+      const bg = owned ? TEAM_COLORS[p.timPemilik] : '';
+      return `
+        <button
+          type="button"
+          class="sawah-cell ${owned ? 'is-owned' : ''} ${canClaim ? 'is-claimable' : ''}"
+          data-plot-id="${p.id}"
+          ${!canClaim ? 'disabled' : ''}
+          style="${owned ? `background:${bg};border-color:${bg};color:#fff;` : ''}"
+          aria-label="Petak baris ${p.baris} kolom ${p.kolom}, nilai ${p.nilai}${owned ? `, milik Tim ${p.timPemilik}` : ''}"
+        >
+          <strong>${p.nilai}</strong>
+          ${owned ? `<small>${p.timPemilik}</small>` : ''}
+        </button>
+      `;
+    }).join('');
+  };
+
+  const openSawahBoard = ({ claimMode = false, resultPayload = null } = {}) => {
+    if (!sawahModal) return;
+    pendingSawahResult = claimMode ? resultPayload : null;
+    renderSawahBoard(claimMode);
+    sawahModal.hidden = false;
   };
 
   const showStatistics = () => {
@@ -395,6 +504,31 @@ export function createArenaQuizPage({
     }
     if (action === 'close-statistics') {
       statisticsModal.hidden = true;
+      return;
+    }
+    if (action === 'open-sawah') {
+      openSawahBoard({ claimMode: false });
+      return;
+    }
+    if (action === 'close-sawah') {
+      if (!pendingSawahResult && sawahModal) sawahModal.hidden = true;
+      return;
+    }
+    const sawahCell = event.target.closest('[data-plot-id]');
+    if (sawahCell && pendingSawahResult) {
+      const plotId = Number(sawahCell.dataset.plotId);
+      const plot = sawahPlots.find((p) => p.id === plotId);
+      if (plot && plot.timPemilik !== myTeam) {
+        plot.timPemilik = myTeam;
+        score += plot.nilai;
+        updateScoreStats();
+        const resultToFinish = pendingSawahResult;
+        resultToFinish.totalPoints = score;
+        resultToFinish.earnedPoints += plot.nilai;
+        pendingSawahResult = null;
+        sawahModal.hidden = true;
+        onShowResult?.(resultToFinish);
+      }
       return;
     }
     if (action === 'submit') {

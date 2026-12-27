@@ -7,7 +7,7 @@ const PROFILE_MENU = [
   { id: 'achievements', label: 'Prestasi Saya', icon: 'trophy', tone: 'gold' },
   { id: 'settings', label: 'Pengaturan Akun & Kelas', icon: 'settings', tone: 'purple' },
   { id: 'help', label: 'Bantuan & Panduan', icon: 'help', tone: 'mint' },
-  { id: 'logout', label: 'Ganti Akun / Keluar', icon: 'logout', tone: 'coral' },
+  { id: 'logout', label: 'Keluar (Log Out)', icon: 'logout', tone: 'coral' },
 ];
 
 export function createProfilePage({
@@ -23,6 +23,7 @@ export function createProfilePage({
   onNavigate,
   onSaveName,
   onSwitchAccount,
+  onLogout,
 } = {}) {
   const week = activity.week || { completed: 12, studySeconds: 16200, correctAnswers: 92, totalAnswers: 100 };
   const month = activity.month || { completed: 38, studySeconds: 54720, correctAnswers: 374, totalAnswers: 420 };
@@ -248,7 +249,11 @@ export function createProfilePage({
       showMessage('Bantuan & Panduan', 'Gunakan tab Latihan untuk mengerjakan soal dari Bank Soal API, menu Sesi Game untuk ASALink Arena, dan Pengaturan Akun & Kelas untuk mengganti nama, akun/kelas, atau preferensi belajar.');
     }
     if (action === 'logout') {
-      showAccountForm();
+      if (onLogout) {
+        onLogout();
+      } else {
+        showAccountForm();
+      }
     }
   });
 

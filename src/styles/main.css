@@ -6097,3 +6097,183 @@ button:focus-visible {
   flex: 0 0 20px;
   accent-color: #2f64c8;
 }
+
+
+/* Login Select & Rebut Sawah Mode */
+.login-select {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #193b75;
+  font-size: 0.92rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+
+.sawah-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(15, 29, 58, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.sawah-modal[hidden] {
+  display: none;
+}
+
+.sawah-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 22px 48px rgba(17, 36, 74, 0.28);
+}
+
+.sawah-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sawah-modal-kicker {
+  display: block;
+  color: #2f64c8;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sawah-modal-head h2 {
+  margin-top: 2px;
+  color: #183a76;
+  font-size: 1.12rem;
+  font-weight: 850;
+}
+
+.sawah-modal-instruction {
+  margin-top: 8px;
+  color: #496285;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sawah-team-scores {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.sawah-team-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 12px;
+  background: #f2f6fc;
+  border: 1.5px solid transparent;
+}
+
+.sawah-team-pill.is-mine {
+  border-color: var(--team-color, #2f64c8);
+  background: #eef4ff;
+}
+
+.sawah-team-pill span {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #546e91;
+}
+
+.sawah-team-pill strong {
+  font-size: 0.9rem;
+  font-weight: 850;
+  color: var(--team-color, #183a76);
+}
+
+.sawah-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.sawah-cell {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 12px;
+  border: 2px solid #d5e2f4;
+  background: #f7faff;
+  color: #1c3e75;
+  font-weight: 800;
+  cursor: default;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sawah-cell strong {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.sawah-cell small {
+  font-size: 0.62rem;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+.sawah-cell.is-claimable {
+  cursor: pointer;
+  border-color: #7aa7e8;
+  box-shadow: 0 3px 8px rgba(47, 100, 200, 0.16);
+}
+
+.sawah-cell.is-claimable:hover,
+.sawah-cell.is-claimable:focus-visible {
+  transform: translateY(-2px) scale(1.03);
+  border-color: #2f64c8;
+}
+
+.sawah-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #4f6789;
+}
+
+.sawah-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sawah-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.result-action-secondary:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
