@@ -1,22 +1,11 @@
 import { DolanLogoSvg, getUiIcon } from '../components/Icons.js';
-import { CLASS_CODE_OPTIONS } from '../services/api.js';
-import { escapeHtml } from '../utils/html.js';
 
 export function createLoginPage({
-  initialClassCode = '',
   onLogin,
 } = {}) {
   const page = document.createElement('section');
   page.className = 'arena-page login-page page-enter';
   page.setAttribute('aria-label', 'Masuk Akun Siswa DOLAN');
-
-  const normalizedInitial = String(initialClassCode || '').trim().toUpperCase();
-  const isKnownInitial = CLASS_CODE_OPTIONS.some((opt) => opt.code === normalizedInitial);
-  const defaultSelectValue = isKnownInitial
-    ? normalizedInitial
-    : normalizedInitial
-    ? '__custom__'
-    : CLASS_CODE_OPTIONS[0].code;
 
   page.innerHTML = `
     <div class="arena-decoration arena-decoration--top" aria-hidden="true"></div>
@@ -29,38 +18,23 @@ export function createLoginPage({
           ${DolanLogoSvg({ className: 'arena-logo-svg' })}
         </div>
         <h1>Masuk <span>DOLAN</span></h1>
-        <p>Pilih kode kelas dari guru dan masukkan NIS kamu</p>
+        <p>Masukkan kode kelas dari guru dan NIS kamu</p>
       </header>
 
       <form class="arena-form login-form" novalidate>
         <div class="arena-field">
-          <label for="login-class-select">Kode Kelas</label>
-          <div class="arena-input-wrap">
-            <span class="arena-input-icon" aria-hidden="true">
-              ${getUiIcon('users', 'arena-field-svg')}
-            </span>
-            <select id="login-class-select" name="classSelect" class="login-select" aria-describedby="login-error">
-              ${CLASS_CODE_OPTIONS.map(
-                (opt) => `<option value="${escapeHtml(opt.code)}" ${defaultSelectValue === opt.code ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`
-              ).join('')}
-              <option value="__custom__" ${defaultSelectValue === '__custom__' ? 'selected' : ''}>Kode kelas lainnya...</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="arena-field login-custom-class-field" ${defaultSelectValue === '__custom__' ? '' : 'hidden'}>
-          <label for="login-custom-class">Ketik Kode Kelas</label>
+          <label for="login-class-code">Ketik Kode Kelas</label>
           <div class="arena-input-wrap">
             <span class="arena-input-icon" aria-hidden="true">
               ${getUiIcon('users', 'arena-field-svg')}
             </span>
             <input
-              id="login-custom-class"
-              name="customClassCode"
+              id="login-class-code"
+              name="classCode"
               type="text"
               autocomplete="off"
+              autocapitalize="characters"
               placeholder="Contoh: KLS-7Q2"
-              value="${defaultSelectValue === '__custom__' ? escapeHtml(normalizedInitial) : ''}"
               aria-describedby="login-error"
             />
           </div>
@@ -102,9 +76,7 @@ export function createLoginPage({
   `;
 
   const form = page.querySelector('.login-form');
-  const classSelect = page.querySelector('#login-class-select');
-  const customField = page.querySelector('.login-custom-class-field');
-  const customInput = page.querySelector('#login-custom-class');
+  const classCodeInput = page.querySelector('#login-class-code');
   const nisInput = page.querySelector('#login-nis');
   const errorEl = page.querySelector('.arena-error');
   const submitBtn = page.querySelector('.arena-submit-btn');
@@ -114,17 +86,8 @@ export function createLoginPage({
     errorEl.className = 'arena-error';
   };
 
-  classSelect.addEventListener('change', () => {
-    const isCustom = classSelect.value === '__custom__';
-    customField.hidden = !isCustom;
-    if (isCustom) {
-      customInput.focus();
-    }
-    if (errorEl.textContent) showError('');
-  });
-
-  customInput.addEventListener('input', () => {
-    customInput.closest('.arena-input-wrap').classList.remove('is-invalid');
+  classCodeInput.addEventListener('input', () => {
+    classCodeInput.closest('.arena-input-wrap').classList.remove('is-invalid');
     if (errorEl.textContent) showError('');
   });
 
@@ -135,18 +98,15 @@ export function createLoginPage({
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const isCustom = classSelect.value === '__custom__';
-    const classCode = (isCustom ? customInput.value : classSelect.value).trim().toUpperCase();
+    const classCode = classCodeInput.value.trim().toUpperCase();
     const nis = nisInput.value.trim();
 
-    if (isCustom) {
-      customInput.closest('.arena-input-wrap').classList.toggle('is-invalid', !classCode);
-    }
+    classCodeInput.closest('.arena-input-wrap').classList.toggle('is-invalid', !classCode);
     nisInput.closest('.arena-input-wrap').classList.toggle('is-invalid', !nis);
 
     if (!classCode) {
-      showError('Kode kelas wajib dipilih atau diisi.');
-      if (isCustom) customInput.focus();
+      showError('Kode kelas wajib diisi.');
+      classCodeInput.focus();
       return;
     }
     if (!nis) {

@@ -4864,10 +4864,15 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   min-height: 34px;
+  border: 0;
   border-radius: 999px;
   color: #183a76;
+  background: transparent;
+  font: inherit;
   font-size: 0.78rem;
+  font-weight: 700;
   text-align: center;
+  cursor: pointer;
 }
 
 .ranking-tab.is-active {
@@ -4893,8 +4898,11 @@ button:focus-visible {
   border-radius: 999px;
   color: #183a76;
   background: rgba(255,255,255,.75);
+  font: inherit;
   font-size: 0.68rem;
+  font-weight: 700;
   box-shadow: 0 2px 6px rgba(32, 59, 96, 0.07);
+  cursor: pointer;
 }
 
 .ranking-period.is-active {
@@ -4902,6 +4910,29 @@ button:focus-visible {
   color: #fff;
   background: #174eae;
   box-shadow: 0 5px 10px rgba(34, 79, 156, 0.2);
+}
+
+.ranking-status-note {
+  margin: 2px 4px 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #edf4ff;
+  color: #183a76;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.ranking-status-note.is-warning {
+  background: #fff7e6;
+  color: #9a5b13;
+}
+
+.ranking-empty-state {
+  grid-column: 1 / -1;
+  padding: 24px 12px;
+  color: #647b99;
+  font-size: 0.78rem;
+  text-align: center;
 }
 
 .ranking-board-card {
@@ -6276,4 +6307,214 @@ button:focus-visible {
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
+}
+
+/* =========================================================
+   RESPONSIF HP & TABLET (TERMASUK IPAD PRO 13 & SURFACE PRO)
+   ========================================================= */
+:root {
+  --app-max-width: 100%;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100dvh;
+  background-color: var(--color-bg);
+}
+
+#app {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+.mobile-shell,
+.mobile-shell.is-exercise-screen {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.practice-quiz-actions {
+  width: 100%;
+  max-width: 100%;
+  left: 0;
+  right: 0;
+  transform: none;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --bottom-nav-height: 76px;
+  }
+
+  .app-content {
+    padding: 24px 32px calc(var(--bottom-nav-height) + 32px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .arena-content {
+    width: 100%;
+    max-width: 520px;
+    margin-inline: auto;
+  }
+
+  .bottom-nav {
+    border-radius: 0;
+    padding: 10px max(24px, calc((100% - 760px) / 2)) calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav-item {
+    min-height: 52px;
+    gap: 5px;
+  }
+
+  .practice-quiz-actions {
+    border-radius: 0;
+    padding: 14px max(24px, calc((100% - 860px) / 2)) calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ranking-board-card {
+    width: 100%;
+    max-width: 860px;
+    margin-inline: auto;
+    padding: 16px 22px 18px;
+  }
+
+  .ranking-podium {
+    min-height: 230px;
+    gap: 16px;
+  }
+
+  .ranking-list {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .ranking-row {
+    min-height: 50px;
+    padding: 8px 14px;
+  }
+
+  .ranking-tabs,
+  .ranking-period-row,
+  .ranking-page-top,
+  .ranking-exercise-banner {
+    width: 100%;
+    max-width: 860px;
+    margin-inline: auto;
+  }
+
+  .ranking-period-row {
+    justify-content: center;
+  }
+
+  .sawah-modal-card {
+    max-width: 500px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-content {
+    padding: 28px max(48px, calc((100% - 1100px) / 2)) calc(var(--bottom-nav-height) + 36px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .arena-content {
+    max-width: 540px;
+  }
+
+  .ranking-board-card,
+  .ranking-tabs,
+  .ranking-period-row,
+  .ranking-page-top,
+  .ranking-exercise-banner {
+    max-width: 960px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app-content {
+    padding: 32px max(56px, calc((100% - 1200px) / 2)) calc(var(--bottom-nav-height) + 40px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* =========================================================
+   TAMPILAN HP ANDROID SAAT DIBUKA DI WINDOWS / DESKTOP MOUSE
+   ========================================================= */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  :root {
+    --app-max-width: 430px;
+    --bottom-nav-height: 72px;
+  }
+
+  body {
+    background-color: #e8eef7;
+  }
+
+  #app {
+    align-items: center;
+  }
+
+  .mobile-shell,
+  .mobile-shell.is-exercise-screen {
+    width: 100%;
+    max-width: 430px;
+    height: min(100dvh, 932px);
+    min-height: 0;
+    border-radius: 28px;
+    box-shadow: 0 18px 50px rgba(32, 59, 96, 0.16);
+  }
+
+  .app-content {
+    padding: 18px 18px calc(var(--bottom-nav-height) + 26px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .arena-content {
+    max-width: 100%;
+  }
+
+  .bottom-nav {
+    border-radius: 20px 20px 0 0;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav-item {
+    min-height: 48px;
+    gap: 4px;
+  }
+
+  .practice-quiz-actions {
+    width: min(100%, 430px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    border-radius: 22px 22px 0 0;
+    padding: 13px 18px calc(13px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ranking-board-card {
+    max-width: 100%;
+    padding: 9px 10px 11px;
+  }
+
+  .ranking-podium {
+    min-height: 215px;
+    gap: 6px;
+  }
+
+  .ranking-list {
+    padding: 7px;
+    gap: 6px;
+  }
+
+  .ranking-row {
+    min-height: 43px;
+    padding: 6px 8px;
+  }
+
+  .sawah-modal-card {
+    max-width: 390px;
+  }
 }

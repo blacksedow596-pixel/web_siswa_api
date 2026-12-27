@@ -786,8 +786,11 @@ function initApp() {
           : 0,
         studentName: state.studentName,
         studentClass: state.studentClass,
+        studentTeam: state.studentTeam,
+        loadRanking: (period) => withStudentAuth((token) => getStudentRanking(token, period)),
         onBackToExercises: () => navigateTo(exercise ? 'latihan' : 'beranda'),
       });
+      activeInteractivePage = leaderboard;
       mainContainer.appendChild(leaderboard.element);
 
     } else if (state.route === 'beranda') {

@@ -33,12 +33,6 @@ async function request(path, { method = 'GET', body, token } = {}) {
 const TOKEN_STORAGE_KEY = 'dolan_student_token';
 const CREDENTIALS_STORAGE_KEY = 'dolan_student_credentials';
 
-export const CLASS_CODE_OPTIONS = [
-  { code: 'KLS-7Q2', label: 'XI IPA 2 (KLS-7Q2)' },
-  { code: 'KLS-4M8', label: 'X IPA 1 (KLS-4M8)' },
-  { code: 'KLS-9Z3', label: 'XII IPA 1 (KLS-9Z3)' },
-];
-
 export function getStoredStudentToken() {
   try {
     return localStorage.getItem(TOKEN_STORAGE_KEY) || null;

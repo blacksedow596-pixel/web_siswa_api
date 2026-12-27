@@ -40,8 +40,10 @@ export function createArenaPage({
               name="roomCode"
               type="text"
               inputmode="numeric"
+              maxlength="6"
+              pattern="\d{6}"
               autocomplete="off"
-              placeholder="Contoh: 482 913"
+              placeholder="Contoh: 482913"
               aria-describedby="arena-error"
             />
           </div>
@@ -112,7 +114,8 @@ export function createArenaPage({
   const error = page.querySelector('.arena-error');
   const submitBtn = page.querySelector('.arena-submit-btn');
   const modal = page.querySelector('.arena-camera-modal');
-  roomInput.value = initialRoomCode;
+  const sanitizeRoomCode = (value) => String(value || '').replace(/\D/g, '').slice(0, 6);
+  roomInput.value = sanitizeRoomCode(initialRoomCode);
   nameInput.value = initialPlayerName;
   let stream = null;
   let scanTimer = null;
@@ -124,7 +127,11 @@ export function createArenaPage({
   };
 
   roomInput.addEventListener('input', () => {
-    if (roomInput.value.trim()) roomInput.closest('.arena-input-wrap').classList.remove('is-invalid');
+    const cleaned = sanitizeRoomCode(roomInput.value);
+    if (roomInput.value !== cleaned) {
+      roomInput.value = cleaned;
+    }
+    if (cleaned) roomInput.closest('.arena-input-wrap').classList.remove('is-invalid');
     if (error.textContent) showError('');
   });
 
@@ -135,7 +142,7 @@ export function createArenaPage({
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const roomCode = roomInput.value.trim().replace(/\s/g, '');
+    const roomCode = sanitizeRoomCode(roomInput.value);
     const playerName = nameInput.value.trim();
     roomInput.value = roomCode;
 
@@ -207,7 +214,7 @@ export function createArenaPage({
           try {
             const codes = await detector.detect(video);
             if (codes.length) {
-              roomInput.value = codes[0].rawValue;
+              roomInput.value = sanitizeRoomCode(codes[0].rawValue);
               roomInput.closest('.arena-input-wrap').classList.remove('is-invalid');
               showError('');
               closeCamera();
